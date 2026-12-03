@@ -1,7 +1,7 @@
 """EfficientNet-B0 based models of im_CNN and ts_im_CNN.
 
 Attribute names are kept from the original implementation so that the saved state dicts
-in ``<approach>/model_pretrained`` still load.
+in ``pretrained_models/<approach>`` still load.
 """
 
 import torch

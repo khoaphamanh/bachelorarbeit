@@ -1,23 +1,22 @@
-# Raw and windowed data (download from Seafile, see README)
-/train/
-/test/
-/full/
-/data_2560/
-/data_25600/
-/data_tcc/
+# Raw recordings and windowed datasets (download from Seafile, see README)
+/data/
 
-# Pretrained models, Optuna studies, scalers, logs and predictions of every approach
-*/model_pretrained/
-*/result/
+# Optuna studies, scalers and model weights of every approach
+/pretrained_models/
 *.pth
 *.pt
 *.pkl
 *.db
 
-# Results of the unfinished temporal cycle consistency approach
-/tcl_im_CNN/
+# Logs and predictions of every experiment; only the figures of the best results are part of the repository
+/results/*
+!/results/best_results/
 
-# Old scripts, Slurm job files and notebooks that are no longer needed (contain private data)
+# Local copy of the data, models and predictions to upload to Seafile
+/to_upload/
+
+# Old scripts, Slurm job files, notebooks and the unfinished temporal cycle consistency approach
+# (contain private data)
 /no_need/
 
 # One-off script that traced a thesis figure; no longer used since every experiment has predictions.csv
@@ -30,6 +29,9 @@
 *.pdf
 *.pptx
 /ba_template_tnt/
+
+# Konzeptvortrag and Abschlussvortrag slides (PDF) are part of the repository
+!/slides/*.pdf
 
 # Python, Jupyter, editor and OS files
 __pycache__/

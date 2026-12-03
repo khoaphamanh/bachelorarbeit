@@ -20,7 +20,7 @@ import random
 import numpy as np
 import torch
 
-from femto_rul.config import APPROACHES, METHODS, Settings
+from femto_rul.config import APPROACHES, METHODS, MODEL_DIR, Settings
 from femto_rul.data import build_windowed_dataset, ensure_datasets
 from femto_rul.regression import RegressionExperiment
 from femto_rul.study import run_study
@@ -34,8 +34,8 @@ def parse_args(argv=None):
     parser.add_argument("--approach", choices=(*APPROACHES, "all"), default="all", help="approach to run")
     parser.add_argument("--method", choices=(*METHODS, "all"), default="all",
                         help="time-series-to-image encoding (ignored for pann)")
-    parser.add_argument("-d", "--dir-name", default="model_pretrained",
-                        help="folder inside the approach folder for database, scalers and models")
+    parser.add_argument("-d", "--dir-name", default=MODEL_DIR,
+                        help="folder in the repository root for database, scalers and models")
     parser.add_argument("-m", "--run-mode", choices=("optimize", "evaluate"), default="optimize",
                         help='"evaluate" tests the saved final model instead of retraining it, if it exists')
     parser.add_argument("--n-trials", type=int, default=None,
@@ -79,15 +79,14 @@ def select_experiments(approach, method):
 
 def build_all_datasets(settings):
     """Create every windowed dataset used in the thesis (skips existing files)."""
-    configs = [("data_2560", 2560, 2560), ("data_25600", 25600, 2560)]
-    for folder, window_size, hop in configs:
+    for window_size, hop in ((2560, 2560), (25600, 2560)):
         for kind in ("train", "full"):
-            path = settings.root / folder / f"{kind}.pt"
+            path = settings.dataset_dir(window_size) / f"{kind}.pt"
             if not path.is_file():
                 build_windowed_dataset(settings, kind, window_size, hop, path)
 
 
-def run_experiment(approach, method, settings, dir_name="model_pretrained", run_mode="optimize", n_trials=None,
+def run_experiment(approach, method, settings, dir_name=MODEL_DIR, run_mode="optimize", n_trials=None,
                    device="auto"):
     """Run the hyperparameter search and the final test of one experiment.
 
@@ -95,7 +94,7 @@ def run_experiment(approach, method, settings, dir_name="model_pretrained", run_
         approach: One of ``APPROACHES``.
         method: One of ``METHODS``, or "pann".
         settings: Experiment settings.
-        dir_name: Folder inside the approach folder for database, scalers and models.
+        dir_name: Folder in the repository root for database, scalers and models.
         run_mode: "optimize" or "evaluate".
         n_trials: Maximum number of trials in this call; None runs all remaining trials.
         device: "auto" (CUDA if available, else CPU), "cpu", "cuda" or "mps".

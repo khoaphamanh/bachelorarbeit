@@ -18,17 +18,17 @@ On other platforms create a Python 3.10 environment and install the packages man
 
 ## Data
 
-The data can be downloaded from [Seafile](https://seafile.cloud.uni-hannover.de/d/f4b11526f12f40d29caa/) and must be placed in the repository root. The complete work including data and pretrained models (about 30 GB) is available [here](https://seafile.cloud.uni-hannover.de/d/6ba2f8eb822441b59ae6/).
+The data can be downloaded from [Seafile](https://seafile.cloud.uni-hannover.de/d/f4b11526f12f40d29caa/) and must be placed in the `data/` folder. The complete work including data and pretrained models (about 30 GB) is available [here](https://seafile.cloud.uni-hannover.de/d/6ba2f8eb822441b59ae6/).
 
 | Folder | Content |
 |:-------|:--------|
-| `train` | Run-to-failure recordings of the training bearings (11, 12, 21, 22, 31, 32). |
-| `full` | Run-to-failure recordings of the test bearings. |
-| `test` | Test recordings cut off at a random point before failure. |
-| `data_2560` | Windows with *window_size* = 2560 and *hop_size* = 2560. |
-| `data_25600` | Windows with *window_size* = 25600 and *hop_size* = 2560 (used by all approaches). |
+| `data/train` | Run-to-failure recordings of the training bearings (11, 12, 21, 22, 31, 32). |
+| `data/full` | Run-to-failure recordings of the test bearings. |
+| `data/test` | Test recordings cut off at a random point before failure. |
+| `data/data_2560` | Windows with *window_size* = 2560 and *hop_size* = 2560. |
+| `data/data_25600` | Windows with *window_size* = 25600 and *hop_size* = 2560 (used by all approaches). |
 
-The `data_*` folders are created from `train` and `full` automatically when an experiment needs them, or all at once with `python main.py --data-only`.
+The `data/data_*` folders are created from `data/train` and `data/full` automatically when an experiment needs them, or all at once with `python main.py --data-only`.
 
 ## Project structure
 
@@ -48,7 +48,11 @@ visualize/
     app.py              Panel app to inspect the data, the encodings and the results
     figures.py          Plotly figures of the app
     signals.py          data access and signal processing of the app
-best_results/           figures of the best result of every approach
+data/                   raw recordings and windowed datasets (see Data)
+pretrained_models/      Optuna studies, scalers and models of every experiment (see Outputs)
+results/                logs and predictions of every experiment (see Outputs)
+    best_results/       figures of the best result of every approach
+slides/                 slides of the Konzeptvortrag and the Abschlussvortrag
 ```
 
 ## Approaches
@@ -80,7 +84,7 @@ python main.py --approach pann
 |:---------|:------------|
 | `--approach` | `im_CNN`, `ts_im_CNN`, `pann` or `all` (default). |
 | `--method` | `stft`, `lms`, `cwt`, `rp`, `gaf`, `mtf` or `all` (default); ignored for `pann`. |
-| `-d`, `--dir-name` | Folder inside the approach folder for the study, scalers and models (default `model_pretrained`). |
+| `-d`, `--dir-name` | Folder in the repository root for the study, scalers and models (default `pretrained_models`). |
 | `-m`, `--run-mode` | `optimize` (default) runs the remaining trials and retrains the best model. `evaluate` tests the saved final model of the best trial instead of retraining it; if it does not exist, `optimize` is used. |
 | `--n-trials` | Maximum number of trials per experiment in this call (default: all remaining). |
 | `--n-jobs` | Parallel workers for preparing the cross-validation folds (default `-1`, all cores). |
@@ -94,7 +98,7 @@ python main.py --approach im_CNN --method stft -m evaluate
 
 ### Outputs
 
-Every experiment writes to `<approach>/<dir-name>/<method>/`:
+Every experiment writes to `<dir-name>/<approach>/<method>/`, by default `pretrained_models/<approach>/<method>/` (`pretrained_models/pann/pann/` for pann):
 
 - `METHOD.db`: Optuna study with all trials (e.g. `STFT.db`), including the validation loss of every epoch; exported to `trials_data.csv` after the final test.
 - `scaler_raw_cv.pkl`: scalers of the time series of every fold.
@@ -102,7 +106,7 @@ Every experiment writes to `<approach>/<dir-name>/<method>/`:
 - `t_i_s_j.pth`: model of trial *i* and fold *j*. After the final test only the folds of the best trial are kept, renamed to `t_i_s_j_best.pth`.
 - `t_i_final.pth`: model of the best trial *i*, retrained on all training bearings.
 
-The log of every experiment is written to `<approach>/result/<method>/METHOD.log`. The final test also writes `<approach>/result/<method>/predictions.csv` with the predicted and true scaled RUL of every window (sets `train`, `test` and `ensemble`).
+The log of every experiment is written to `results/<approach>/<method>/METHOD.log`. The final test also writes `results/<approach>/<method>/predictions.csv` with the predicted and true scaled RUL of every window (sets `train`, `test` and `ensemble`).
 
 ## Visualization
 
@@ -119,7 +123,7 @@ It opens at http://localhost:5006/app and has six tabs. Hovering a line or an im
 - **Encodings**: a window of a bearing encoded with STFT, LMS, CWT, RP, GAF or MTF; the parameter sliders cover the Optuna search spaces, and the peak frequency is shown for the spectral methods.
 - **Wavelets**: the mother wavelets `cmor`, `morl`, `cgau`, `gaus` and `mexh`.
 - **Comparison**: the score table of the [Conclusion](#conclusion), computed from the `predictions.csv` of every experiment, with the best score of every method highlighted. Click a score to open that experiment with its ensemble or final model in the Results tab.
-- **Results**: the experiment chosen in the dropdown. With a `predictions.csv`: predicted against true RUL of every window of the test bearings (ensemble or final model; the diagonal is a perfect prediction) with the cut points marked, a table of the scores, and the predicted and true RUL over time of every test bearing and every train bearing. Experiments without a `predictions.csv` show the predicted against true RUL at the end of the test recordings from the log `<approach>/result/<method>/*final_result.txt` of the thesis run.
+- **Results**: the experiment chosen in the dropdown. With a `predictions.csv`: predicted against true RUL of every window of the test bearings (ensemble or final model; the diagonal is a perfect prediction) with the cut points marked, a table of the scores, and the predicted and true RUL over time of every test bearing and every train bearing. Experiments without a `predictions.csv` show the predicted against true RUL at the end of the test recordings from the log `results/<approach>/<method>/*final_result.txt` of the thesis run.
 
 ## Conclusion
 
@@ -142,4 +146,11 @@ pann regresses the RUL from the raw time series, without an encoding:
 
 The thesis log of pann reports 0.18 for its ensemble: the original script scaled the test windows twice for the ensemble. 0.35 is the score of the saved models evaluated with the current code; the final model is not affected.
 
-The `best_results` folder contains figures of the best result of every approach.
+The `results/best_results` folder contains figures of the best result of every approach.
+
+## Slides
+
+- [Konzeptvortrag](slides/konzeptvortrag.pdf) (concept talk, 23.05.2023)
+- [Abschlussvortrag](slides/abschlussvortrag.pdf) (final talk, 13.11.2023)
+
+Slides with click animations have one page per animation step.

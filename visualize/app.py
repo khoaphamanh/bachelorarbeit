@@ -47,7 +47,7 @@ CENTERED = dict(header_align="center", text_align="center", configuration={"colu
 IN_ROW = dict(align="end")
 NO_DATA = pn.pane.Markdown(
     "The raw recordings are missing. Download `train/` and `full/` as described in the README and place them "
-    "in the repository root.")
+    "in `data/`.")
 
 
 def plot(bound, height):
@@ -233,9 +233,10 @@ def results_tab():
         log = signals.load_thesis_log(approach, method)
         command = evaluate_command(approach, method)
         if log is None:
+            folder = signals.SETTINGS.result_dir(approach, method).relative_to(signals.ROOT)
             return pn.pane.Markdown(
                 f"No results for **{experiment}**: neither `predictions.csv` nor the thesis log `*final_result.txt` "
-                f"is in `{approach}/result/{method}/`. The final test writes `predictions.csv`: {command}.")
+                f"is in `{folder}/`. The final test writes `predictions.csv`: {command}.")
         note = pn.pane.Markdown(
             f"There is no `predictions.csv` for **{experiment}** yet, so this view is read from the thesis log "
             f"`{log['path'].relative_to(signals.ROOT)}`, which only has the RUL at the end of the test recordings "

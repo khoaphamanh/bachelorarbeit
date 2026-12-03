@@ -38,14 +38,15 @@ def bearing_options():
 
 
 def data_available():
-    """True if the raw recordings ``train/`` and ``full/`` are in the repository root."""
-    return all((ROOT / bearing_kind(b) / f"array_{b}.npy").is_file() for b in (*TRAIN_BEARINGS, *TEST_BEARINGS))
+    """True if the raw recordings ``data/train/`` and ``data/full/`` are there."""
+    return all((SETTINGS.raw_dir(bearing_kind(b)) / f"array_{b}.npy").is_file()
+               for b in (*TRAIN_BEARINGS, *TEST_BEARINGS))
 
 
 @lru_cache(maxsize=2)
 def load_bearing(bearing):
     """Raw run-to-failure acceleration ``(2, samples)`` in g."""
-    return np.load(ROOT / bearing_kind(bearing) / f"array_{bearing}.npy").T
+    return np.load(SETTINGS.raw_dir(bearing_kind(bearing)) / f"array_{bearing}.npy").T
 
 
 @lru_cache(maxsize=32)

@@ -80,7 +80,7 @@ def build_windowed_dataset(settings, kind, window_size, hop, out_path):
     """Cut the run-to-failure recordings into labelled windows and save them as a TensorDataset.
 
     Args:
-        settings: Experiment settings (``root`` must contain ``train/`` and ``full/``).
+        settings: Experiment settings (the raw recordings must be in ``data/train/`` and ``data/full/``).
         kind: "train" or "full".
         window_size: Window length in samples.
         hop: Hop between windows in samples.
@@ -91,7 +91,7 @@ def build_windowed_dataset(settings, kind, window_size, hop, out_path):
     labels = np.concatenate([labels for *_, labels in index])
     start = 0
     for bearing, starts, _ in index:
-        raw = np.load(settings.root / kind / f"array_{bearing}.npy").T  # (channels, samples)
+        raw = np.load(settings.raw_dir(kind) / f"array_{bearing}.npy").T  # (channels, samples)
         for i, begin in enumerate(starts):
             features[start + i] = raw[:, begin:begin + window_size]
         start += len(starts)
@@ -112,7 +112,7 @@ def iter_windows(settings, kind, chunk_size):
         Tuples ``(features, labels)``: float64 ``(n, 2, window)`` and float32 ``(n, 2)``.
     """
     for bearing, starts, labels in window_starts(settings, kind, settings.window_size, settings.hop):
-        raw = np.load(settings.root / kind / f"array_{bearing}.npy", mmap_mode="r").T
+        raw = np.load(settings.raw_dir(kind) / f"array_{bearing}.npy", mmap_mode="r").T
         for i in range(0, len(starts), chunk_size):
             features = np.stack([raw[:, b:b + settings.window_size] for b in starts[i:i + chunk_size]])
             yield torch.from_numpy(features), torch.from_numpy(labels[i:i + chunk_size]).float()

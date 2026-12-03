@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = "data"  # raw recordings data/{train,test,full}/ and windowed datasets data/data_<window_size>/
+MODEL_DIR = "pretrained_models"  # Optuna studies, scalers and model weights: <MODEL_DIR>/<approach>/<method>/
+RESULT_DIR = "results"  # logs and predictions: results/<approach>/<method>/
 
 SAMPLE_RATE = 25600
 RECORD_LENGTH = 2560  # samples of one FEMTO record, recorded every 10 s
@@ -97,7 +100,7 @@ class Settings:
     """Run-time settings shared by all experiments.
 
     Attributes:
-        root: Folder holding the raw data, the windowed datasets and the approach folders.
+        root: Repository root holding ``data/``, ``pretrained_models/`` and ``results/``.
         sample_rate: Sampling rate of the accelerometers in Hz.
         window_size: Window length in samples.
         hop: Hop between windows in samples.
@@ -136,14 +139,18 @@ class Settings:
                 space[name] = spec
         return space
 
-    def dataset_dir(self):
-        """Return the folder of the windowed ``train.pt`` and ``full.pt``."""
-        return self.root / f"data_{self.window_size}"
+    def raw_dir(self, kind):
+        """Return the folder of the raw recordings ``array_<bearing>.npy`` of ``kind`` ("train", "test" or "full")."""
+        return self.root / DATA_DIR / kind
 
-    def output_dir(self, approach, method, dir_name="model_pretrained"):
+    def dataset_dir(self, window_size=None):
+        """Return the folder of the windowed ``train.pt`` and ``full.pt`` (default: ``self.window_size``)."""
+        return self.root / DATA_DIR / f"data_{window_size or self.window_size}"
+
+    def output_dir(self, approach, method, dir_name=MODEL_DIR):
         """Return the folder for Optuna database, scalers and model weights of an experiment."""
-        return self.root / approach / dir_name / method
+        return self.root / dir_name / approach / method
 
     def result_dir(self, approach, method):
-        """Return the folder for the log files of an experiment."""
-        return self.root / approach / "result" / method
+        """Return the folder for the log files and predictions of an experiment."""
+        return self.root / RESULT_DIR / approach / method

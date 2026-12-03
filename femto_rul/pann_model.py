@@ -3,7 +3,7 @@
 The backbone follows Kong et al., "PANNs: Large-Scale Pretrained Audio Neural Networks for
 Audio Pattern Recognition" (2020, https://github.com/qiuqiangkong/audioset_tagging_cnn),
 without its AudioSet classification head. Attribute names are kept so that the saved state
-dicts in ``pann/model_pretrained`` still load.
+dicts in ``pretrained_models/pann`` still load.
 """
 
 import torch
