@@ -1,0 +1,44 @@
+# Raw and windowed data (download from Seafile, see README)
+/train/
+/test/
+/full/
+/data_2560/
+/data_25600/
+/data_tcc/
+
+# Pretrained models, Optuna studies, scalers, logs and predictions of every approach
+*/model_pretrained/
+*/result/
+*.pth
+*.pt
+*.pkl
+*.db
+
+# Results of the unfinished temporal cycle consistency approach
+/tcl_im_CNN/
+
+# Old scripts, Slurm job files and notebooks that are no longer needed (contain private data)
+/no_need/
+
+# One-off script that traced a thesis figure; no longer used since every experiment has predictions.csv
+/visualize/digitize.py
+
+# Local tests
+/tests/
+
+# Thesis documents, slides and the university LaTeX template (private material)
+*.pdf
+*.pptx
+/ba_template_tnt/
+
+# Python, Jupyter, editor and OS files
+__pycache__/
+*.py[cod]
+*.ipynb
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.vscode/
+.idea/
+.DS_Store

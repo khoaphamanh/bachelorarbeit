@@ -1,150 +1,145 @@
-# FEMTO BEARING
+# FEMTO Bearing – Remaining Useful Life Prediction
+
+Code of the bachelor thesis on remaining useful life (RUL) prediction of the FEMTO (PRONOSTIA) bearings with time-series-to-image encodings and convolutional neural networks.
+
+**Python 3.10** (the experiments were run with Python 3.10.10, PyTorch 2.0.1 and CUDA 11.8 on Linux).
+
 ## Installation
-To run the code in this project, Anaconda 23.1.0 and Python 3.10.10 must be installed. Libraries and frameworks can be installed in a virtual environment through the following commands in the terminal:
-```bash
-conda create --name your_vitual_enviroment python=3.10.10
-```
-```bash
-source /path/to/anaconda3/bin/activate /path/to/anaconda3/envs/your_vitual_enviroment
-```
-```bash
-conda install --file requirements.txt
-```
-## Download datasets
-Data can be downloaded at this [link](https://seafile.cloud.uni-hannover.de/d/f4b11526f12f40d29caa/) and should be located right in this directory, only if you pull the code from gitea.
 
-Otherwise you can download the entire work including code, data and pretrained model via the [link](https://seafile.cloud.uni-hannover.de/d/6ba2f8eb822441b59ae6/). All this data takes up about 30 GB on the hard drive.
+The experiments were run with Anaconda 23.1.0. `requirements.txt` is an explicit conda specification for linux-64:
 
-Each folder containing data will be annotated as follows:
-- data_2560: Folder containing time series cut into each time window with *window_size* equal to 2560 and *hop_size* equal to 2560.
-- data_25600: Folder containing time series cut into each time window with *window_size* equal to 25600 and *hop_size* equal to 2560.
-- data_tcl: Folder containing time series cut into each time window with *window_size* equal to 25600 and *hop_size* equal to 25600.
-- train: Run to failure time series of all train bearings.
-- full: Run to failure time series of all test bearings.
-- test: Time series has been randomly cut off in the middle of all test bearings.
-- windowing: Folder containing files that read data from the train and full folders to create time windows in the data_2560, data_25600 and data_tcl folders.
-## Visualize
-The visualization folder is where data can be displayed. The file raw.ipynb is the raw data as a time series and is scaled.ipynb is the normalized time series. The remaining files represent each time series-to-image Encoding corresponding to each time window on the run to failure time series with *window_size* equal to 25600 and *hop_size* equal to 2560. Specifically:
-- stft.ipynb: Visualize of Short-time Fourier transform.
-- lms.ipynb: Visualize of the Log Mel Spectrogram.
-- cwt.ipynb: Visualize of Continuous wavelet transform.
-- rp.ipynb: Visualize of Recurrence plot.
-- gaf.ipynb: Visualize of Gramian angular field.
-- mtf.ipynb: Visualize of Markov transition field.
-- helper.py: Function to read data
-- example_method.ipynb: Visualize of simple example from each method.
+```bash
+conda create --name femto --file requirements.txt
+conda activate femto
+pip install torchlibrosa panel plotly
+```
+
+On other platforms create a Python 3.10 environment and install the packages manually: `pytorch`, `torchvision`, `librosa`, `pywavelets`, `pyts`, `optuna`, `scikit-learn`, `scipy`, `joblib`, `pandas`, `torchlibrosa` and, for the visualization, `panel` and `plotly`. Training needs a GPU; without one, PyTorch falls back to the CPU, which is much slower.
+
+## Data
+
+The data can be downloaded from [Seafile](https://seafile.cloud.uni-hannover.de/d/f4b11526f12f40d29caa/) and must be placed in the repository root. The complete work including data and pretrained models (about 30 GB) is available [here](https://seafile.cloud.uni-hannover.de/d/6ba2f8eb822441b59ae6/).
+
+| Folder | Content |
+|:-------|:--------|
+| `train` | Run-to-failure recordings of the training bearings (11, 12, 21, 22, 31, 32). |
+| `full` | Run-to-failure recordings of the test bearings. |
+| `test` | Test recordings cut off at a random point before failure. |
+| `data_2560` | Windows with *window_size* = 2560 and *hop_size* = 2560. |
+| `data_25600` | Windows with *window_size* = 25600 and *hop_size* = 2560 (used by all approaches). |
+
+The `data_*` folders are created from `train` and `full` automatically when an experiment needs them, or all at once with `python main.py --data-only`.
+
+## Project structure
+
+```
+main.py                 entry point for the whole process
+femto_rul/
+    config.py           bearing metadata, settings and hyperparameter search spaces
+    data.py             windowing, dataset loading and scaling
+    encoders.py         STFT, LMS, CWT, RP, GAF and MTF image encodings
+    preprocessing.py    raw scaling -> image encoding -> pixel scaling
+    models.py           EfficientNet-B0 based models (im_CNN, ts_im_CNN)
+    pann_model.py       Wavegram-Logmel-CNN14 model (pann)
+    regression.py       cross validation and final test
+    study.py            Optuna study handling and checkpoint helpers
+    metrics.py          PHM 2012 score and helpers
+visualize/
+    app.py              Panel app to inspect the data, the encodings and the results
+    figures.py          Plotly figures of the app
+    signals.py          data access and signal processing of the app
+best_results/           figures of the best result of every approach
+```
+
 ## Approaches
-In this study, four approaches were proposed, including im_CNN, ts_im_CNN, pann, and tcl_im_CNN, each in its name directory.
-### im_CNN, ts_im_CNN and tcl_im_CNN
-In each folder of the approaches there will be the following files with the functions listed:
-- Short-time Fourier transform
-    + stft_cv.py: The time series will be converted to images using the Short-time Fourier transform method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + short.sh: Job script to Slurm to run stft_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + STFT_bash.sh: Bash shell script to run multiple short.sh one after another. 
-- Log Mel Spectrogram
-    + lms_cv.py: The time series will be converted to images using the Log Mel Spectrogram method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + logmel.sh: Job script to Slurm to run lms_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + LMS_bash.sh: Bash shell script to run multiple logmel.sh one after another. 
-- Continuous wavelet transform
-    + cwt_cv.py: The time series will be converted to images using the Continuous wavelet transform method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + conwave.sh: Job script to Slurm to run cwt_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + CWT_bash.sh: Bash shell script to run multiple conwave.sh one after another. 
-- Recurrence plot
-    + rp_cv.py: The time series will be converted to images using the Recurrence plot method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + recurrence.sh: Job script to Slurm to run rp_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + RP_bash.sh: Bash shell script to run multiple recurrence.sh one after another. 
-- Gramian angular field
-    + gaf_cv.py: The time series will be converted to images using the Gramian angular fields method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + gramian.sh: Job script to Slurm to run gaf_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + GAF_bash.sh: Bash shell script to run multiple gramian.sh one after another. 
-- Markov transition field
-    + mtf_cv.py: The time series will be converted to images using the Markov transition field method and will become the input for the model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-    + markov.sh: Job script to Slurm to run mtf_cv.py. Each run represents a trial in the hyperparameter tunning process.
-    + MTF_bash.sh: Bash shell script to run multiple markov.sh one after another. 
-- tranformation.py: Funtion to transform time series to images and build the model
-- model_pretrained: Directory to store the trained model
-- result: Directory to store the result of the cross validation, training and testing processes
 
-For convenience of testers who want to run the code and compare with our results, can use arguments:
-- "-d" represents the name of the directory where you want to save the pretrained models, the database file that stores trials and scalers. The default value of this argument and also the default directory we use in this work is "model_pretrained". This folder contains:
-    + METHOD.db is a database file containing trials including hyperparameters tested during cross validation and their results. METHOD is the abbreviation for the time sereries-to-image methods used in this work, for example STFT.db.
-    + trials_data.csv is same as METHOD.db but in .csv
-    + t_i_s_j.pth is the pretrained model of trial i split j. Once 100 trials have been run, these files will be deleted, keeping only the files with the best performance and renamed to t_i_s_j_best.pth. i in range from 0 to 99 and j in range from 0 to 4.
-    + t_i_s_j_best.pth is the pretrained model with hyperparameters of trial i split j that has the best performance on the validation set during cross validation. These models will be evaluated directly on the test set during testing.
-    + t_i_final.pth is a pretrained model with hyperparameters of trial i, which has achieved the best performance in cross validation, retrained from scratch on the training and validation data set and evaluated on the test set.
-    + scaler_raw_cv.pkl is the scaler of time series during cross validation.
-    + scaler_pixel_cv.pkl is the scaler of images during cross validation.
-- "-m" is run mode, you can only choose between "optimizer" or "evaluate". "optimizer" will try to create a database file that stores trials in the directory in argument "-d". If database file is already exist, will try to run finish 100 trials, and then train the model again from scratch with the best hyperparameters. "optimizer" is also the default value of this argument. "evaluate" will use the pretrained models named  t_i_s_j_best.pth and t_i_final.pth in the folder assigned with argument "-d" to evaluate on the test data set. If pretrained models are not available or trials are less than 100, "optimizer" will be used.
+Three approaches are compared; the first two are combined with six time-series-to-image encodings: Short-time Fourier transform (`stft`), Log Mel spectrogram (`lms`), Continuous wavelet transform (`cwt`), Recurrence plot (`rp`), Gramian angular field (`gaf`) and Markov transition field (`mtf`).
 
-To rerun the code it is necessary to run this command line in the terminal, where *method.sh* could be short.sh, logmel.sh, conwave, recurrence.sh, gramian.sh or markov.sh depends on the method of converting time series to images. _approach_ represents the approach, which can be im_CNN, ts_im_CNN or tcl_CNN. *method_cv.py* could be stft_cv.py, lms_cv.py, cwt_cv.py, rp_cv.py, gaf_cv.py or mtf_cv.py. The commands below will try to check in the your_directory_name directory to see if there is a database file to save the trails. If not, it will create a new database file. If this file is available, it will see if 100 trails have been done, if not, it will run for 100 trials and find the best hyperparameter.
-```bash
-cd path/to/bachelorarbeit/approach/
-```
-If you use slurm to test the code, the output will be saved in directory result/method
-```bash
-sbatch method.sh -d your_directory_name -m optimize_or_evaluate
-```
-Or if you use your local machine.
-```bash
-python3 method_cv.py -d your_directory_name -m optimize_or_evaluate
-```
-Or if you want to output as a text file, you can use the command.
-```bash
-python3 method_cv.py -d your_directory_name -m optimize_or_evaluate > out.txt
-```
-Since the command above only runs for one trial, this command can be used in the terminal for all 100 trials and for the final test. Note that this command line only supports slurm usage, where *METHOD_bash.sh* can be STFT_bash.sh, LMS_bash.sh, CWT_bash.sh, RP_bash.sh, GAF_bash.sh or MTF_bash.sh depends on the method of converting time series to images.
-```bash
-cd path/to/bachelorarbeit/approach/
-```
-```bash
-bash METHOD_bash.sh -d your_directory_name -m optimize_or_evaluate
-```
-### pann
-In this folder there will be the following files with the functions listed:
-- pann.py: The time series will be converted to images using the Log Mel Spectrogram in model. This file includes cross validation with 100 trials, training on the training data set and testing on the test data set.
-- pnn.sh: Job script to Slurm to run pann.py. Each run represents a trial in the hyperparameter tunning process.
-- PANN.sh: Bash shell script to run multiple pnn.sh one after another. 
-- tranformation.py: Funtion to transform time series to images and build the model
-- pre_trained.py: Model archietechtur of PANN
-Same as above, to rerun the code, you need to enter the following command line into the terminal, two arguments -d and -m have the same function as mentioned above.
-```bash
-cd path/to/bachelorarbeit/pann/
-```
-If you use slurm to test the code, the output will be saved in directory result/pann
-```bash
-sbatch pnn.sh -d your_directory_name -m optimize_or_evaluate
-```
-Or if you use your local machine.
-```bash
-python3 pann.py -d your_directory_name -m optimize_or_evaluate
-```
-Or if you want to output as a text file, you can use the command.
-```bash
-python3 pann.py -d your_directory_name -m optimize_or_evaluate > out.txt
-```
-Since the command above only runs for one trial, this command can be used in the terminal for all 100 trials and for the final test. Note that this command line only supports slurm usage.
-```bash
-cd path/to/bachelorarbeit/pann/
-```
-```bash
-bash PANN.sh -d your_directory_name -m optimize_or_evaluate
-```
-## Experiment tracking
-If you want to have a closer look at each trial in each method as well as charts of metrics, you can access this project's experiment tracking through [neptune](https://ui.neptune.ai/auth/realms/neptune/protocol/openid-connect/auth?client_id=neptune-frontend&redirect_uri=https%3A%2F%2Fapp.neptune.ai&state=82f29ed0-7cf1-4cc1-b98e-6f3b9e664623&response_mode=fragment&response_type=code&scope=openid&nonce=bf90715e-8faf-4544-8f0c-5193e1388d9d) by logging in to account:
+- **im_CNN**: the encoded images of both acceleration channels are fed to an EfficientNet-B0 that regresses the scaled RUL.
+- **ts_im_CNN**: a 1D CNN on the scaled time series and an EfficientNet-B0 on the images; their features are concatenated for the regression.
+- **pann**: two Wavegram-Logmel-CNN14 networks (one per channel) regress the RUL from the raw time series.
 
-Username: anh-khoa
+For every experiment, Optuna searches the hyperparameters over 100 trials with 5-fold cross validation. The best configuration is then retrained on all training bearings and evaluated on the test bearings. The five fold models of the best trial are also evaluated as an ensemble.
 
-Password: khoa9898
+## Usage
 
-Select workspace ba_final in the upper left corner of the screen. Projects named stft-1, lms-1, cwt-1, rp-1, gaf-1, mtf-1 belong to the im_CNN approach, while projects stft-2, lms-2, cwt-2, rp- 2, gaf-2, mtf-2 are ts_im_CNN approach and projects stft-3, lms-3, cwt-3, rp-3, gaf-3, mtf-3 come from tcl_im_CNN approach. Finally pann-2 belongs to the pann approach. The best_results directory contains visualizations of the best results of each approach.
+Run the whole process (all approaches and encodings):
+
+```bash
+python main.py
+```
+
+Run a single experiment, e.g. im_CNN with STFT, or the pann approach:
+
+```bash
+python main.py --approach im_CNN --method stft
+python main.py --approach pann
+```
+
+| Argument | Description |
+|:---------|:------------|
+| `--approach` | `im_CNN`, `ts_im_CNN`, `pann` or `all` (default). |
+| `--method` | `stft`, `lms`, `cwt`, `rp`, `gaf`, `mtf` or `all` (default); ignored for `pann`. |
+| `-d`, `--dir-name` | Folder inside the approach folder for the study, scalers and models (default `model_pretrained`). |
+| `-m`, `--run-mode` | `optimize` (default) runs the remaining trials and retrains the best model. `evaluate` tests the saved final model of the best trial instead of retraining it; if it does not exist, `optimize` is used. |
+| `--n-trials` | Maximum number of trials per experiment in this call (default: all remaining). |
+| `--n-jobs` | Parallel workers for preparing the cross-validation folds (default `-1`, all cores). |
+| `--data-only` | Only create the windowed datasets. |
+
+A study is resumed from its database, so an interrupted run continues where it stopped; an interrupted trial is repeated with the same hyperparameters. To evaluate the pretrained models of the thesis:
+
+```bash
+python main.py --approach im_CNN --method stft -m evaluate
+```
+
+### Outputs
+
+Every experiment writes to `<approach>/<dir-name>/<method>/`:
+
+- `METHOD.db`: Optuna study with all trials (e.g. `STFT.db`), including the validation loss of every epoch; exported to `trials_data.csv` after the final test.
+- `scaler_raw_cv.pkl`: scalers of the time series of every fold.
+- `scaler_pixel_cv.pkl`: scalers of the images of every fold and trial.
+- `t_i_s_j.pth`: model of trial *i* and fold *j*. After the final test only the folds of the best trial are kept, renamed to `t_i_s_j_best.pth`.
+- `t_i_final.pth`: model of the best trial *i*, retrained on all training bearings.
+
+The log of every experiment is written to `<approach>/result/<method>/METHOD.log`. The final test also writes `<approach>/result/<method>/predictions.csv` with the predicted and true scaled RUL of every window (sets `train`, `test` and `ensemble`).
+
+## Visualization
+
+The Panel app shows the data, the encodings and the results with interactive Plotly figures:
+
+```bash
+panel serve visualize/app.py --show
+```
+
+It opens at http://localhost:5006/app and has six tabs. Hovering a line or an image shows its values with the names and units of the axes.
+
+- **Signals**: raw, min-max scaled or standardised acceleration over the lifetime of a bearing; for test bearings the end of the truncated test recording is marked.
+- **Spectrum**: Welch power spectral density and FFT amplitude of a bearing.
+- **Encodings**: a window of a bearing encoded with STFT, LMS, CWT, RP, GAF or MTF; the parameter sliders cover the Optuna search spaces, and the peak frequency is shown for the spectral methods.
+- **Wavelets**: the mother wavelets `cmor`, `morl`, `cgau`, `gaus` and `mexh`.
+- **Comparison**: the score table of the [Conclusion](#conclusion), computed from the `predictions.csv` of every experiment, with the best score of every method highlighted. Click a score to open that experiment with its ensemble or final model in the Results tab.
+- **Results**: the experiment chosen in the dropdown. With a `predictions.csv`: predicted against true RUL of every window of the test bearings (ensemble or final model; the diagonal is a perfect prediction) with the cut points marked, a table of the scores, and the predicted and true RUL over time of every test bearing and every train bearing. Experiments without a `predictions.csv` show the predicted against true RUL at the end of the test recordings from the log `<approach>/result/<method>/*final_result.txt` of the thesis run.
 
 ## Conclusion
-The table below shows the processing time from time series-to-image. In this work, we consider that STFT is the method with the best performance.
-| Method | Processing Time | Total evaluation time | Best score test |
-|:------:|:---------------:|:---------------------:|:---------------:|
-|  STFT  |     1 h 15 m    |        5 h 39 m       |       0.37      |
-|   LMS  |     1 h 41 m    |        7 h 33 m       |       0.32      |
-|   CWT  |     7 h 25 m    |        35 h 5 m       |       0.34      |
-|   RP   |       45 s      |          4 m          |       0.34      |
-|   GAF  |       59 s      |          5 m          |       0.29      |
-|   MTF  |       63 s      |          5 m          |       0.34      |
+
+Processing time of the time-series-to-image encodings and test scores of every experiment. The score is the PHM 2012 score over all windows of the test bearings (higher is better), for the **ensemble** of the five cross-validation models of the best trial and for the **final** model retrained on all training bearings. The best score of every method is in bold. STFT with im_CNN (ensemble, 0.37) gives the best score overall, so STFT is considered the method with the best performance.
+
+| Method | Processing time | Total evaluation time | im_CNN ensemble | im_CNN final | ts_im_CNN ensemble | ts_im_CNN final |
+|:------:|:---------------:|:---------------------:|:---------------:|:------------:|:------------------:|:---------------:|
+|  STFT  |     1 h 15 m    |        5 h 39 m       |    **0.37**     |     0.31     |        0.31        |       0.31      |
+|   LMS  |     1 h 41 m    |        7 h 33 m       |    **0.32**     |     0.21     |      **0.32**      |       0.26      |
+|   CWT  |     7 h 25 m    |        35 h 5 m       |       0.31      |     0.25     |      **0.34**      |       0.29      |
+|   RP   |       45 s      |          4 m          |       0.21      |     0.15     |      **0.34**      |       0.31      |
+|   GAF  |       59 s      |          5 m          |       0.22      |     0.20     |      **0.29**      |       0.28      |
+|   MTF  |       63 s      |          5 m          |       0.20      |     0.20     |      **0.34**      |       0.32      |
+
+pann regresses the RUL from the raw time series, without an encoding:
+
+| Approach | Input | Ensemble | Final |
+|:--------:|:-----:|:--------:|:-----:|
+| pann | raw time series (learned wavegram + LMS) | **0.35** | 0.32 |
+
+The thesis log of pann reports 0.18 for its ensemble: the original script scaled the test windows twice for the ensemble. 0.35 is the score of the saved models evaluated with the current code; the final model is not affected.
+
+The `best_results` folder contains figures of the best result of every approach.
