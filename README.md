@@ -18,15 +18,16 @@ On other platforms create a Python 3.10 environment and install the packages man
 
 ## Data
 
-The data can be downloaded from [Seafile](https://seafile.cloud.uni-hannover.de/d/f4b11526f12f40d29caa/) and must be placed in the `data/` folder. The complete work including data and pretrained models (about 30 GB) is available [here](https://seafile.cloud.uni-hannover.de/d/6ba2f8eb822441b59ae6/).
+The data, the pretrained models and the predictions of every experiment (about 6 GB) are on Seafile: [download](https://seafile.cloud.uni-hannover.de/d/5672b39fe5764ebbb564/). Place the folders `data`, `pretrained_models` and `results` in the repository root, so that the paths match the table below (keep `results/best_results` of the repository).
 
 | Folder | Content |
 |:-------|:--------|
 | `data/train` | Run-to-failure recordings of the training bearings (11, 12, 21, 22, 31, 32). |
 | `data/full` | Run-to-failure recordings of the test bearings. |
-| `data/test` | Test recordings cut off at a random point before failure. |
-| `data/data_2560` | Windows with *window_size* = 2560 and *hop_size* = 2560. |
-| `data/data_25600` | Windows with *window_size* = 25600 and *hop_size* = 2560 (used by all approaches). |
+| `data/data_2560` | Windows with *window_size* = 2560 and *hop_size* = 2560 (created, not downloaded). |
+| `data/data_25600` | Windows with *window_size* = 25600 and *hop_size* = 2560, used by all approaches (created, not downloaded). |
+| `pretrained_models` | Optuna study, scalers and models of every experiment (see [Outputs](#outputs)). |
+| `results` | `predictions.csv` of every experiment, shown by the [visualization](#visualization) app. |
 
 The `data/data_*` folders are created from `data/train` and `data/full` automatically when an experiment needs them, or all at once with `python main.py --data-only`.
 
